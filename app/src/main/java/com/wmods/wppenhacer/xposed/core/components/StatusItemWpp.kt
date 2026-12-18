@@ -1,8 +1,6 @@
 package com.wmods.wppenhacer.xposed.core.components
 
-import com.wmods.wppenhacer.xposed.utils.ReflectionUtils
 import java.io.File
-import java.lang.reflect.Field
 
 class StatusItemWpp private constructor(
     val fStatus: FStatusWpp?,
@@ -35,22 +33,15 @@ class StatusItemWpp private constructor(
     }
 
     companion object {
-        private val fStatusFieldCache = mutableMapOf<Class<*>, Field?>()
-
         @JvmStatic
         fun from(obj: Any?): StatusItemWpp? {
-            if (obj == null) return null
-            val fMsgField = ReflectionUtils.findFieldUsingFilterIfExists(obj.javaClass) { f ->
-                FMessageWpp.TYPE.isAssignableFrom(f.type)
+            val value = StatusPlaybackResolver.unwrap(obj, FMessageWpp.TYPE, FStatusWpp.TYPE)
+                ?: return null
+            return if (FMessageWpp.TYPE.isInstance(value)) {
+                StatusItemWpp(null, FMessageWpp(value))
+            } else {
+                StatusItemWpp(FStatusWpp(value), null)
             }
-            fMsgField?.get(obj)?.let { return StatusItemWpp(null, FMessageWpp(it)) }
-            val fStatusField = fStatusFieldCache.getOrPut(obj.javaClass) {
-                ReflectionUtils.findFieldUsingFilterIfExists(obj.javaClass) { f ->
-                    FStatusWpp.TYPE.isAssignableFrom(f.type)
-                }
-            }
-            fStatusField?.get(obj)?.let { return StatusItemWpp(FStatusWpp(it), null) }
-            return null
         }
     }
 }

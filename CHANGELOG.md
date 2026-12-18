@@ -1,5 +1,34 @@
 # Riwayat WaTrobos
 
+## 1.0.21 — 18 Desember 2026
+
+- Tambahkan dukungan tepat WhatsApp Messenger 2.26.49.93 tanpa mengizinkan build lain yang belum diperiksa.
+- Sesuaikan adapter status audio dengan builder statis 11 parameter, metadata/media, audiens, dan callback tampilan baru.
+- Migrasikan key pesan asli, formatter waktu/detik, getter daftar Chat/Grup, dan hook anti-hapus status masuk.
+- Hilangkan ketergantungan tab pada anchor free-space usang yang tidak dipakai untuk memasang hook badge.
+- Pertahankan perbaikan unduh/bagikan status dan pemetaan WhatsApp versi sebelumnya.
+- 39 unit test lulus. Batas uji perangkat dicatat di docs/compat-2.26.49.93.md.
+
+## 1.0.20 — 17 Desember 2026
+
+- Sesuaikan hook anti-hapus status masuk pada WhatsApp Messenger 2.26.48.74; jangan lagi memilih helper penghapusan status sendiri.
+- Ambil key status asli, bukan key amplop perintah hapus.
+- Pertahankan status meskipun pembuatan penanda penghapusan gagal; mode nonaktif dan status sendiri tetap mengikuti WhatsApp.
+
+## 1.0.19 — 17 Desember 2026
+
+- Pulihkan menu Unduh dan Bagikan status pada WhatsApp Messenger 2.26.48.74 dengan membaca objek status langsung maupun pembungkus versi sebelumnya.
+- Pilih status berdasarkan indeks asli; objek yang tidak dikenali tidak menggeser sasaran unduhan.
+- Cegah satu penyedia menu bermasalah membatalkan seluruh menu tambahan status.
+
+## 1.0.18 — 10 Desember 2026
+
+- Tambahkan dukungan tepat WhatsApp Messenger 2.26.48.74.
+- Sesuaikan adapter audio status, key pesan asli, dan getter daftar percakapan yang berpindah lagi.
+- Perbaiki resolver formatter waktu/detik yang tidak lagi memakai anchor angka lama.
+- Pertahankan perbaikan ruang kosong Chat/Grup dan dukungan versi sebelumnya.
+- 28 unit test lulus; draf audio 90 detik berhasil dibagi menjadi tiga grup native tanpa publikasi status.
+
 ## 1.0.17 — 26 November 2026
 
 - Hilangkan ruang kosong bekas baris filter di tab Chat/Grup pada WhatsApp 2.26.46.82 saat filter dinonaktifkan.

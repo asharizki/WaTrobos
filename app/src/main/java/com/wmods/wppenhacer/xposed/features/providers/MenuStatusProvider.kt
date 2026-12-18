@@ -1,9 +1,11 @@
 package com.wmods.wppenhacer.xposed.features.providers
 
+import android.util.Log
 import android.content.SharedPreferences
 import android.view.Menu
 import android.view.MenuItem
 import com.wmods.wppenhacer.xposed.core.Feature
+import com.wmods.wppenhacer.xposed.core.components.StatusPlaybackResolver
 import com.wmods.wppenhacer.xposed.core.components.StatusItemWpp
 import com.wmods.wppenhacer.xposed.core.devkit.Unobfuscator
 import com.wmods.wppenhacer.xposed.utils.ReflectionUtils
@@ -93,16 +95,26 @@ class MenuStatusProvider(classLoader: ClassLoader, preferences: SharedPreference
                     ReflectionUtils.getObjectField(menuField, menuManager) as Menu
                 }
 
-                val listStatus = listStatusField?.get(fragmentInstance) as List<*>
+                val listStatus = listStatusField?.get(fragmentInstance) as? List<*> ?: return@after
 
-                statusData = StatusData(listStatus, fragmentInstance)
+                val data = StatusData(listStatus, fragmentInstance)
+                if (data.currentItemOrNull == null) {
+                    Log.w("WaTrobosStatus", "No supported status at playback index ${data.currentIndex}")
+                    return@after
+                }
+                statusData = data
 
                 for (provider in providers) {
-                    val menuItem = provider.addMenu(menu, statusData) ?: continue
-
-                    menuItem.setOnMenuItemClickListener { item ->
-                        provider.onClick(item, statusData)
-                        true
+                    try {
+                        val menuItem = provider.addMenu(menu, data) ?: continue
+                        menuItem.setOnMenuItemClickListener { item ->
+                            runCatching { provider.onClick(item, data) }
+                                .onFailure { Log.e("WaTrobosStatus", "Status menu action failed", it) }
+                            true
+                        }
+                    } catch (error: Exception) {
+                        // One optional provider must not suppress Download/Share and other menus.
+                        Log.e("WaTrobosStatus", "Status menu provider failed", error)
                     }
                 }
             }
@@ -115,15 +127,18 @@ class MenuStatusProvider(classLoader: ClassLoader, preferences: SharedPreference
 
         private var cachedItemList: List<StatusItemWpp>? = null
 
-        val currentItem: StatusItemWpp
-            get() = getCurrentItemList()[currentIndex]
+        val currentItemOrNull: StatusItemWpp? by lazy {
+            StatusPlaybackResolver.current(listStatus, currentIndex, StatusItemWpp::from)
+        }
 
-        val currentIndex: Int
-            get() {
+        val currentItem: StatusItemWpp
+            get() = checkNotNull(currentItemOrNull) { "Unsupported current playback status" }
+
+        val currentIndex: Int by lazy {
                 val resolvedIndex = currentIndexField?.let { field ->
                     runCatching { field.getInt(fragmentInstance) }.getOrNull()
                 }
-                return resolvedIndex
+                resolvedIndex
                     ?: (ReflectionUtils.getObjectField(fragmentInstance, "A02") as? Int)
                     ?: (ReflectionUtils.getObjectField(fragmentInstance, "A00") as? Int)
                     ?: 0

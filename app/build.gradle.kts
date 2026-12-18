@@ -47,8 +47,8 @@ android {
         minSdk = 28
         //noinspection OldTargetApi
         targetSdk = 34
-        versionCode = 10022
-        versionName = if (localBuild) "1.0.17-dev ($gitHash)" else "1.0.17"
+        versionCode = 10026
+        versionName = if (localBuild) "1.0.21-dev ($gitHash)" else "1.0.21"
         multiDexEnabled = true
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

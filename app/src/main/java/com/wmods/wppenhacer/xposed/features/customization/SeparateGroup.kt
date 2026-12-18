@@ -102,7 +102,6 @@ class SeparateGroup(loader: ClassLoader, preferences: SharedPreferences) :
         Unobfuscator.loadFragmentClass(classLoader)
         Unobfuscator.loadFabMethod(classLoader)
         Unobfuscator.loadGetFiltersMethod(classLoader)
-        Unobfuscator.loadTabCountMethod(classLoader)
         Unobfuscator.loadEnableCountTabMethod(classLoader)
         Unobfuscator.loadEnableCountTabBadgeWrapper(classLoader)
         Unobfuscator.loadEnableCountTabBadgeItem(classLoader)
@@ -147,9 +146,8 @@ class SeparateGroup(loader: ClassLoader, preferences: SharedPreferences) :
     }
 
     private fun hookTabCount() {
-        val runMethod = Unobfuscator.loadTabCountMethod(classLoader)
-        logDebug(Unobfuscator.getMethodDescriptor(runMethod))
-
+        // The obsolete free-space anchor was only logged, never used to hook badges.
+        // Badge updates are intercepted through enableCountMethod below.
         val enableCountMethod = Unobfuscator.loadEnableCountTabMethod(classLoader)
         val badgeWrapperConstructor = Unobfuscator.loadEnableCountTabBadgeWrapper(classLoader)
         val badgeItemConstructor = Unobfuscator.loadEnableCountTabBadgeItem(classLoader)

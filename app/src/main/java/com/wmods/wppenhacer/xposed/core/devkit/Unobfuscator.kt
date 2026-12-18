@@ -647,6 +647,16 @@ object Unobfuscator {
     @JvmStatic
     fun loadTimeToSecondsMethod(classLoader: ClassLoader): Method {
         return UnobfuscatorCache.getInstance().getMethod(classLoader) {
+            // 48.74 extracts resource-number selection into a separate helper.
+            // This is the verified locale/calendar time formatter, not the payments date picker.
+            val app = Utils.application
+            val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
+            if (version == "2.26.48.74" || version == "2.26.49.93") {
+                val formatter = if (version == "2.26.49.93") "X.EjS" else "X.Hep"
+                return@getMethod ReflectionUtils.findClass(formatter, classLoader)
+                    .getDeclaredMethod("A04", ReflectionUtils.findClass(if (version == "2.26.49.93") "X.0Ef" else "X.0Ea", classLoader), java.util.Calendar::class.java)
+                    .also { check(Modifier.isStatic(it.modifiers) && it.returnType == String::class.java) }
+            }
             bridge.findMethod {
                 matcher {
                     usingNumbers(223, 224)
@@ -1329,8 +1339,9 @@ object Unobfuscator {
         return UnobfuscatorCache.getInstance().getMethod(loader) {
             // 46.82 removes the log-string anchor and moves the helper to a static method.
             val version = Utils.application.packageManager.getPackageInfo(Utils.application.packageName, 0).versionName
-            if (version == "2.26.46.82") {
-                return@getMethod ReflectionUtils.findClass("X.1BO", loader)
+            if (version == "2.26.46.82" || version == "2.26.48.74" || version == "2.26.49.93") {
+                val keyHelper = when (version) { "2.26.49.93" -> "X.1Bw"; "2.26.48.74" -> "X.18A"; else -> "X.1BO" }
+                return@getMethod ReflectionUtils.findClass(keyHelper, loader)
                     .getDeclaredMethod("A00", loadFMessageClass(loader)).also {
                         check(Modifier.isStatic(it.modifiers) && it.returnType == loadMessageKeyField(loader).type)
                     }
@@ -3200,9 +3211,18 @@ object Unobfuscator {
                 StringMatchType.Contains,
                 "RevokeStatusManager/failed"
             )
-            ReflectionUtils.findMethodUsingFilter(clazz) { method ->
-                method.parameterCount > 0 && fStatusKeyClass.isAssignableFrom(method.parameterTypes[0])
-            }!!
+            val app = Utils.application
+            if (app.packageManager.getPackageInfo(app.packageName, 0).versionName in setOf("2.26.48.74", "2.26.49.93")) {
+                // The first-key method is now an outgoing double-revoke helper.
+                // Resolve incoming (poster, envelope key, original key, manager, id, flags).
+                com.wmods.wppenhacer.xposed.utils.StatusRevokeContract.modernMethod(
+                    clazz!!, fStatusKeyClass
+                )
+            } else {
+                ReflectionUtils.findMethodUsingFilter(clazz) { method ->
+                    method.parameterCount > 0 && fStatusKeyClass.isAssignableFrom(method.parameterTypes[0])
+                }
+            }
         }
     }
 

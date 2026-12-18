@@ -1,5 +1,6 @@
 package com.wmods.wppenhacer.xposed.features.general
 
+import android.util.Log
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,7 @@ import com.wmods.wppenhacer.xposed.core.devkit.Unobfuscator
 import com.wmods.wppenhacer.xposed.core.devkit.UnobfuscatorCache
 import com.wmods.wppenhacer.xposed.features.listeners.ConversationItemListener
 import com.wmods.wppenhacer.xposed.utils.ReflectionUtils
+import com.wmods.wppenhacer.xposed.utils.StatusRevokeContract
 import com.wmods.wppenhacer.xposed.utils.Utils
 import com.wmods.wppenhacer.xposed.utils.YukiLog
 import java.lang.reflect.Method
@@ -156,18 +158,25 @@ class AntiRevoke(loader: ClassLoader, preferences: SharedPreferences) :
 
         antiRevokeFStatusMethod.hook {
             before {
-                val fStatusKey = FStatusWpp.FStatusKey(args[1])
-                val fstatus = fStatusKey.fStatus ?: return@before
-                val fMessage = fstatus.fMessage ?: return@before
-                if (!fStatusKey.isFromMe && handleRevocationAttempt(
-                        fMessage,
-                        fStatusKey.messageID
-                    ) != 0
-                ) {
-                    result = blockedStatusRevokeResult((method as Method).returnType)
-                }
+                val mode = xprefs.getString("antirevokestatus", "0")
+                if (mode != "1" && mode != "2") return@before
+                val rawKey = StatusRevokeContract.targetKey(
+                    method as Method, args, FStatusWpp.FStatusKey.TYPE
+                ) ?: return@before
+                val fStatusKey = FStatusWpp.FStatusKey(rawKey)
+                if (!StatusRevokeContract.shouldBlock(mode, fStatusKey.isFromMe)) return@before
+
+                // Preserve the status even if mapping its optional deletion marker fails.
+                result = blockedStatusRevokeResult((method as Method).returnType)
+                runCatching {
+                    fStatusKey.fStatus?.fMessage?.let { fMessage ->
+                        handleRevocationAttempt(fMessage, fStatusKey.messageID)
+                    }
+                }.onFailure { Log.w("WaTrobosAntiRevoke", "Status preserved; deletion marker unavailable", it) }
+                Log.i("WaTrobosAntiRevoke", "Incoming status revoke blocked")
             }
         }
+        Log.i("WaTrobosAntiRevoke", "Status revoke hook ready: ${antiRevokeFStatusMethod.declaringClass.name}.${antiRevokeFStatusMethod.name}")
 
         antiRevokeMessageMethod!!.hook {
             before {

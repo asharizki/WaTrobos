@@ -323,7 +323,7 @@ class Others(loader: ClassLoader, preferences: SharedPreferences) : Feature(load
         // 46.82 retains a fixed-height RecyclerView header around the hidden filter.
         // Target only the verified filter wrappers, never the list/search/archive row.
         val version = Utils.application.packageManager.getPackageInfo(Utils.application.packageName, 0).versionName
-        if (version == "2.26.46.82") {
+        if (version == "2.26.46.82" || version == "2.26.48.74" || version == "2.26.49.93") {
             collapseHomeFilterWrappers()
             return
         }

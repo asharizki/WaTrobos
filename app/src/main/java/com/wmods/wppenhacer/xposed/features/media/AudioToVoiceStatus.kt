@@ -1,5 +1,6 @@
 package com.wmods.wppenhacer.xposed.features.media
 
+import com.wmods.wppenhacer.xposed.utils.Utils
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
@@ -53,13 +54,18 @@ class AudioToVoiceStatus(loader: ClassLoader, preferences: SharedPreferences) : 
                     else "Semua bagian belum dapat diantrekan. Periksa status sebelum mencoba kembali.")
             } }
         })
-        runCatching { loadHooker(batchBridge); batchBridge.install() }.onFailure { log("Audio batch adapter unavailable: ${it.javaClass.simpleName}") }
+        runCatching { loadHooker(batchBridge); batchBridge.install() }
+            .onSuccess { if (batchBridge.available) log("Audio batch adapter ready") }
+            .onFailure { log("Audio batch adapter unavailable: ${it.javaClass.simpleName}: ${it.message}") }
         val composer = runCatching { classLoader.loadClass("com.whatsapp.status.composer.VoiceStatusComposerFragment") }.getOrNull() ?: return
+        val modernComposer = Utils.application.packageManager
+            .getPackageInfo(Utils.application.packageName, 0).versionName == "2.26.49.93"
         composer.resolve().firstMethod {
-            parameters(Bundle::class, View::class)
+            if (modernComposer) parameters(View::class, Bundle::class)
+            else parameters(Bundle::class, View::class)
         }.hook {
             after {
-                val root = args[1] as? ViewGroup ?: return@after
+                val root = args[if (modernComposer) 0 else 1] as? ViewGroup ?: return@after
                 addPicker(instance, root)
             }
         }
